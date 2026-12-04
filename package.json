@@ -1,0 +1,23 @@
+{
+  "name": "ottonews",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "node --use-system-ca --env-file-if-exists=.env server/index.ts",
+    "ops": "node --use-system-ca --env-file-if-exists=.env server/cli.ts",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "htmlparser2": "^10.0.0",
+    "saxes": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.0.0"
+  }
+}

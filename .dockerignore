@@ -1,0 +1,11 @@
+.env
+.env.*
+.git
+.npm-cache
+*.local.json
+*.sqlite*
+node_modules
+dist
+data
+playwright-report
+test-results

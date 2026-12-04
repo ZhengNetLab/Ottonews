@@ -1,0 +1,25 @@
+services:
+  ottonews:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      OTTO_PASSWORD: ${OTTO_PASSWORD:?set OTTO_PASSWORD in .env}
+      OTTO_ORIGIN: ${OTTO_ORIGIN:-}
+      OTTO_SCHEDULER: ${OTTO_SCHEDULER:-1}
+      OTTO_AI_PROVIDER: ${OTTO_AI_PROVIDER:-openai}
+      OTTO_AI_MODEL: ${OTTO_AI_MODEL:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      OTTO_LOOKUP_MODEL: ${OTTO_LOOKUP_MODEL:-}
+      OTTO_AI_INPUT_USD: ${OTTO_AI_INPUT_USD:-}
+      OTTO_AI_OUTPUT_USD: ${OTTO_AI_OUTPUT_USD:-}
+      OTTO_LOOKUP_INPUT_USD: ${OTTO_LOOKUP_INPUT_USD:-}
+      OTTO_LOOKUP_OUTPUT_USD: ${OTTO_LOOKUP_OUTPUT_USD:-}
+    ports:
+      - '127.0.0.1:8787:8787'
+    volumes:
+      - ottonews-data:/data
+
+volumes:
+  ottonews-data:
