@@ -34,7 +34,7 @@ export interface VerbForms {
   perfect: string
 }
 
-const FORM_LABELS: Array<[keyof VerbForms, string]> = [['present', '现在时'], ['past', '过去式'], ['perfect', '现在完成时']]
+const FORM_LABELS: Array<[keyof VerbForms, string]> = [['present', 'Present'], ['past', 'Simple past'], ['perfect', 'Present perfect']]
 
 /** Non-empty verb forms as [label, value] rows, for the panel, the drawer and the card back. */
 export function formRows(f: VerbForms | null | undefined): Array<[string, string]> {
