@@ -13,7 +13,7 @@ export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, 
 export function confirmDialog(message: string, confirmLabel: string, danger = true): Promise<boolean> {
   return new Promise((resolve) => {
     const d = el('dialog', 'confirm-dialog')
-    const cancel = el('button', 'text-btn', '取消')
+    const cancel = el('button', 'text-btn', 'Cancel')
     const ok = el('button', danger ? 'primary-btn danger-btn' : 'primary-btn', confirmLabel)
     const actions = el('div', 'settings-actions')
     actions.append(el('span', 'spacer'), cancel, ok)

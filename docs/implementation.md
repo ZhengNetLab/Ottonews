@@ -1,48 +1,48 @@
-# 实现与验收记录
+# Implementation and acceptance notes
 
-## Phase 0 · Ottobook 分析
+## Phase 0 · Ottobook analysis
 
-分析了同级 Ottobook 的 Vite + TypeScript 项目、原生 DOM 阅读界面、`Intl.Segmenter` 选词、触摸长按、中文词典提示词、OpenAI/DeepSeek 封装、Anki 导出和 GitHub Pages 部署。Ottobook 的阅读文件使用 IndexedDB，设置和学习卡片使用 localStorage。
+Analyzed the sibling Ottobook project: its Vite + TypeScript setup, native DOM reading interface, `Intl.Segmenter` word selection, touch long-press, Chinese dictionary prompt, OpenAI/DeepSeek wrapper, Anki export and GitHub Pages deployment. Ottobook stores reading files in IndexedDB, and settings and study cards in localStorage.
 
-Ottonews 保留前端技术栈，复制并适配了触摸选词、选区上下文、词典结果和提示词、释义高亮、视觉变量和字体。Anki 导出沿用前后面、例句高亮、变位、牌组列和稳定 GUID，使用独立命名空间。书籍渲染、文本分页和音频模块与新闻阅读无直接依赖。Node.js + SQLite 负责采集、定时运行、密钥、简报和学习历史。Ottobook 的工作目录和数据库未被写入。
+Ottonews keeps the frontend stack, and copies and adapts touch word selection, selection context, dictionary results and prompt, definition highlighting, visual variables and fonts. The Anki export keeps the front/back layout, example-sentence highlighting, conjugations, deck column and stable GUIDs, using a separate namespace. Book rendering, text pagination and audio modules have no direct relevance to news reading. Node.js + SQLite handle collection, scheduled runs, secrets, briefings and learning history. Ottobook's working directory and database were not written to.
 
-## Phase 1 · RSS 诊断
+## Phase 1 · RSS diagnostics
 
-2026-12-04 单次从开发环境直接访问了 44 个官方 RSS 或 Atom 地址，44 个成功解析。这个批次包含来自不同频道的重复条目。测试期间仅请求 RSS 端点和官方来源、许可说明，未用正文网页补全条目。探测数据仅反映一次采样。随后用生产采集入口从默认来源写入临时 SQLite 数据库，得到 35 条合格候选。
+On 2026-12-04, 44 official RSS or Atom URLs were fetched once, directly from the development environment, and all 44 parsed successfully. This batch contains duplicate items from different channels. During testing, only RSS endpoints and official source and license pages were requested; items were not filled in from article web pages. The probe data reflects a single sample only. The production collection entry point was then used to write the default sources into a temporary SQLite database, yielding 35 eligible candidates.
 
-| 来源或示例频道 | 返回条目 | 通过文本质量筛选 | 完整正文专用字段 | 默认状态 |
+| Source or sample channel | Items returned | Passed text quality filter | Dedicated full-text field | Default status |
 | --- | ---: | ---: | ---: | --- |
-| Destatis | 10 | 10 | 0 | 启用 |
-| netzpolitik.org | 25 | 25 | 25 | 启用 |
-| Deutschlandfunk Nachrichten | 40 | 12 | 0 | 仅诊断 |
-| tagesschau.de Inland | 49 | 24 | 0 | 仅诊断 |
-| Heise 主频道 | 158 | 0 | 0 | 仅诊断 |
-| Sportschau 主频道 | 48 | 4 | 0 | 仅诊断 |
+| Destatis | 10 | 10 | 0 | Enabled |
+| netzpolitik.org | 25 | 25 | 25 | Enabled |
+| Deutschlandfunk Nachrichten | 40 | 12 | 0 | Diagnostics only |
+| tagesschau.de Inland | 49 | 24 | 0 | Diagnostics only |
+| Heise main channel | 158 | 0 | 0 | Diagnostics only |
+| Sportschau main channel | 48 | 4 | 0 | Diagnostics only |
 
-默认启用两家，其 Feed 在采样前 24 小时合计提供 7 条新条目。采集池允许使用最近 72 小时中未推荐过的合格报道。新闻供给和主题覆盖需继续积累实测数据，尤其是体育、生活和地方报道；测试结果无法保证每天达到 10–15 篇。源站质量统计记录请求成功率、平均与 P95 延迟、条目数、发布时间差、正文长度及完整性、合格率、重复率、主题和独有合格条目的贡献量。
+Two sources are enabled by default; their feeds provided 7 new items in total during the 24 hours before sampling. The collection pool may use eligible stories from the last 72 hours that have not yet been recommended. News supply and topic coverage need more real-world data, especially for sports, lifestyle and local news; the test results cannot guarantee 10–15 articles every day. Source quality statistics record request success rate, mean and P95 latency, item count, publication delay, body length and completeness, eligibility rate, duplicate rate, topics, and the contribution of unique eligible items.
 
-- Destatis 的官方说明允许在保留来源标识时使用其内容。登记其官方新闻 RSS。 [RSS 说明](https://www.destatis.de/DE/Service/RSS/_inhalt.html) · [版权说明](https://www.destatis.de/DE/Service/Impressum/_inhalt.html)
-- netzpolitik.org 自有内容默认用 CC BY-NC-SA 4.0 发布，页面可能另有声明。保存作者并附上许可及改写标记。代码排除 Feed 中明确标注禁止改动及保留全部权利的条目。 [编辑原则](https://netzpolitik.org/redaktionsprinzipien/) · [许可说明](https://netzpolitik.org/menue/)
-- tagesschau.de 不同 RSS 使用说明包含私人使用、禁止公开发布以及旧说明的归档和数据转交限制。Deutschlandradio 对存档和改写要求书面许可，Bundestag 的通用条款把使用限制为私人下载或打印。现有配置仅在 `probe` 中测量这些来源的可访问性和正文质量。 [tagesschau RSS 条款](https://www.tagesschau.de/infoservices/rssfeeds) · [tagesschau 旧版 RSS 条款](https://www.tagesschau.de/rssfeed-ts-104.html) · [Deutschlandradio 条款](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html) · [Bundestag 条款](https://www.bundestag.de/services/impressum/)
+- Destatis's official notice permits use of its content as long as the source is credited. Its official press RSS is registered. [RSS notice](https://www.destatis.de/DE/Service/RSS/_inhalt.html) · [Copyright notice](https://www.destatis.de/DE/Service/Impressum/_inhalt.html)
+- netzpolitik.org publishes its own content under CC BY-NC-SA 4.0 by default, though pages may state otherwise. The author is stored, and the license and a rewrite marker are attached. The code excludes feed items explicitly marked as no-derivatives or all rights reserved. [Editorial principles](https://netzpolitik.org/redaktionsprinzipien/) · [License notice](https://netzpolitik.org/menue/)
+- The various tagesschau.de RSS usage notices include private use only, a ban on public republication, and, in older notices, restrictions on archiving and passing data on. Deutschlandradio requires written permission for archiving and rewriting, and the Bundestag's general terms limit use to private downloading or printing. The current configuration only measures these sources' accessibility and body quality in `probe`. [tagesschau RSS terms](https://www.tagesschau.de/infoservices/rssfeeds) · [tagesschau older RSS terms](https://www.tagesschau.de/rssfeed-ts-104.html) · [Deutschlandradio terms](https://www.deutschlandfunk.de/nutzungsbedingungen-102.html) · [Bundestag terms](https://www.bundestag.de/services/impressum/)
 
-`private` 来源可参与采集和改写，`audit` 来源只供一次性诊断，诊断过程不存正文。默认原始描述及正文保留 30 天。数据库保留追溯元数据、发布时的改写版本和反馈。新增 Feed 时核对归档和改写条件、向模型供应商传输的条件、署名要求和保留期限，再配置为 `private`。定时请求带超时、限次重试、ETag、Last-Modified 和 Retry-After。Feed URL 来自注册表，正文中的链接不会成为采集目标。
+`private` sources may take part in collection and rewriting; `audit` sources are only for one-off diagnostics, and no body text is stored during diagnostics. By default, original descriptions and body text are kept for 30 days. The database keeps provenance metadata, the rewritten version as published, and feedback. When adding a feed, check the archiving and rewriting conditions, the conditions for sending content to model providers, attribution requirements and retention periods before configuring it as `private`. Scheduled requests use timeouts, limited retries, ETag, Last-Modified and Retry-After. Feed URLs come from the registry; links inside article text never become collection targets.
 
-## Phase 2–3 · 简报与学习事件
+## Phase 2–3 · Briefings and learning events
 
-每日简报按柏林日历日期设唯一约束，版本和排序随发布一起提交。历史阅读使用发布时的文本。推荐记录包含原始文章 ID、候选池、预测兴趣、排序、主要特征及两个模型快照。详情页打开时只记录阅读会话，学习结算在后续模型运行时完成。每个查词事件保存文章版本、词元、标题或正文位置、原句、会话和时间。导出状态记录生成导出文件的时间。Anki 复习状态目前无数据回传。
+Each daily briefing has a unique constraint on its Berlin calendar date, and its version and ordering are committed together with publication. Historical reading uses the text as published. Recommendation records include the original article ID, candidate pool, predicted interest, ranking, main features and two model snapshots. Opening the detail page only records a reading session; learning updates are settled in a later model run. Each lookup event stores the article version, lemma, headline or body position, original sentence, session and time. Export status records when the export file was generated. Anki review state is not currently synced back.
 
-## Phase 4 · 兴趣模型
+## Phase 4 · Interest model
 
-无评分时使用主题及来源多样性探索。规则提取多标签主题、关键词、名称、地区、事件类型和公开影响范围。个性化依据标题和新闻特征对已有评分做带时间衰减的正则化加权。默认从 70% 个人推荐配额中按评分数量逐渐恢复个性化，直到 25 个有效评分，剩余配额用于探索。15% 重要新闻配额使用公开影响和时效性规则，另外 15% 用于探索。重要新闻池不足时由其余配额填充。未评分数据保持缺失，打开行为只用于阅读统计。精确去重使用 GUID、URL、正文哈希，事件判断使用标题和正文词项重合及新进展规则。主题和事件判断依赖规则，跨来源改写幅度较大的重复报道可能漏判。
+Without ratings, it explores by topic and source diversity. Rules extract multi-label topics, keywords, names, regions, event types and public impact scope. Personalization uses time-decayed, regularized weighting of existing ratings based on headline and news features. By default, out of the 70% personal recommendation share, personalization ramps up with the number of ratings until 25 valid ratings, and the remainder goes to exploration. The 15% important-news share uses public impact and timeliness rules, and the other 15% goes to exploration. When the important-news pool runs short, the other shares fill in. Unrated data stays missing, and opens are only used for reading statistics. Exact deduplication uses GUID, URL and body hash; event matching uses headline and body term overlap plus new-development rules. Topic and event matching rely on rules, so duplicate stories rewritten heavily across sources may be missed.
 
-## Phase 5 · 词汇模型与改写
+## Phase 5 · Vocabulary model and rewriting
 
-基础词、词长和常见变形提供初始词汇先验。正文及标题按统一德语分词法处理，结合改写时的词元提示、词典返回的词元和已观察到的表面形式。德语形态还原和短语匹配是启发式方法，尤其依赖模型识别可分动词及多义词。一次明确查词显著降低掌握估计，后续多篇文章中未标记的遇见提供较弱的正向证据。复现会优先请求与 RSS 材料自然相关的学习词。主体和标题分别记录未知 Token 次数、不同未知词元数及其比例。以词的掌握估计计算预期生词率。启用校准后，有至少 8 条有效主观评分且其中至少 3 条为「刚好」时，使用这几篇的观察生词率小幅调整目标区间。
+Base vocabulary, word length and common inflections provide the initial vocabulary prior. Body text and headlines are processed with a unified German tokenization, combined with lemma hints from rewriting, lemmas returned by the dictionary, and observed surface forms. German lemmatization and phrase matching are heuristic, and rely especially on the model to recognize separable verbs and polysemous words. One explicit lookup significantly lowers the mastery estimate; later unmarked encounters across multiple articles provide weaker positive evidence. Recurrence prefers to request study words that relate naturally to the RSS material. Body and headline each record the unknown-token count, the number of distinct unknown lemmas and their ratio. The expected unknown-word rate is computed from per-word mastery estimates. With calibration enabled, once there are at least 8 valid subjective ratings, at least 3 of them "just right", the observed unknown-word rate of those articles is used to adjust the target range slightly.
 
-改写、释义和事实检查使用结构化 JSON。改写经数字比对和第二次 RSS 对照核查，要求核查结果给出能在 RSS 原文找到的证据片段。超出目标时最多多试一轮，保留最接近目标且通过核对的版本。自动核查仍可能漏过事实问题，原始来源信息可从后台追溯。当前词汇掌握值用于调节后续文本，属于估计，尚无真实使用数据可校准其精度。
+Rewriting, definitions and fact checks use structured JSON. Rewrites are checked by number comparison and a second check against the RSS, which must provide evidence snippets that can be found in the original RSS text. If the result misses the target, it tries at most one more round, keeping the version closest to the target that passed verification. Automated checks may still miss factual problems; the original source information can be traced in the backend. The current vocabulary mastery values are used to tune later texts; they are estimates, and there is no real usage data yet to calibrate their accuracy.
 
-## Phase 6 · 运行与评估
+## Phase 6 · Operation and evaluation
 
-常驻进程按 `Europe/Berlin` 计时并每日生成，任务使用 SQLite 租约、周期心跳、失败退避和状态日志。兴趣与语言模型采用各自的历史样本和日界，保留训练截点和版本。分析页可按天和推荐类型比较兴趣评分、命中率、反馈覆盖及预测误差，也显示标题和正文的词汇指标、难度达标率、词汇遇见和估计掌握趋势。可切换多样性推荐、固定 B1+ 和无个人词汇历史三个基准选项。效果比较基于已展示并有反馈的数据，尚未形成长期对照结果。
+The long-running process keeps time in `Europe/Berlin` and generates daily; jobs use SQLite leases, periodic heartbeats, failure backoff and status logs. The interest and language models each use their own historical samples and day boundaries, and keep training cutoffs and versions. The analytics page can compare interest ratings, hit rate, feedback coverage and prediction error by day and recommendation type, and also shows headline and body vocabulary metrics, difficulty target attainment, word encounters and estimated mastery trends. Three baseline options can be switched: diversity recommendations, fixed B1+, and no personal vocabulary history. Comparisons are based on data that was shown and received feedback; there are no long-term controlled results yet.
 
-`npm run build` 检查 TypeScript 和生产前端。`npm test` 的 8 项测试使用受控 RSS 和模型响应验证解析、失败隔离、缓存、去重、API、历史版本固定、词元统计、双向掌握更新、成本记录和德国夏令时。Playwright 在 Chromium 桌面及手机视口验证了评分、打开、点按和长按查词、保存、TSV 导出、档案、设置和校准，在 WebKit iPhone 视口验证了简报、导航和点按查词。原生 AnkiMobile 分享仍待真机验证。Docker Compose 配置校验已通过，本机 Docker 服务未运行，容器构建和启动仍待验证。当前未调用用户的付费模型，也未部署到外部主机。
+`npm run build` checks TypeScript and the production frontend. The 8 tests in `npm test` use controlled RSS and model responses to verify parsing, failure isolation, caching, deduplication, the API, pinning of historical versions, lemma statistics, two-way mastery updates, cost recording and German daylight saving time. Playwright verified rating, opening, tap and long-press lookup, saving, TSV export, the archive, settings and calibration in Chromium desktop and mobile viewports, and verified the briefing, navigation and tap lookup in a WebKit iPhone viewport. Native AnkiMobile sharing still needs verification on a real device. The Docker Compose configuration validation passed; the local Docker service was not running, so container build and startup still need verification. The user's paid model has not been called, and nothing has been deployed to an external host.

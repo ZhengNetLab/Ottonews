@@ -82,11 +82,11 @@ export async function reader(main: HTMLElement, id: number, signal: AbortSignal)
       meaning.lang = 'zh'
       const example = el('blockquote')
       example.append(highlighted(mark.sentence, mark.surface, mark.offset))
-      const save = button(mark.saved ? '✓ 已保存' : '保存到生词库', 'action primary')
+      const save = button(mark.saved ? '✓ Saved' : 'Save to vocabulary', 'action primary')
       save.disabled = mark.saved
       save.onclick = async () => {
         save.disabled = true
-        try { await api(`vocabulary/${mark.vocabularyId}/save`, {}); save.textContent = '✓ 已保存' }
+        try { await api(`vocabulary/${mark.vocabularyId}/save`, {}); save.textContent = '✓ Saved' }
         catch (error) { notice(errorMessage(error)); save.disabled = false }
       }
       content.replaceChildren(meaning)
